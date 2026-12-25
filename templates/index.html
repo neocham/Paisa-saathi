@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paisa Saathi</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;line-height:1.5}
+section{border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}
+button,input,select{font:inherit;padding:8px;margin:4px 0;max-width:100%}
+li button{padding:0 8px;margin-left:8px}
+</style>
+</head>
+<body>
+<h1>Paisa Saathi</h1>
+<label>Language <select id="lang">
+{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+</select></label>
+
+<section><h3>Add spending</h3>
+<button id="mic">🎤 Start speaking</button><br>
+<input id="text" placeholder="or type: sabzi pe 200 rupaye"> <button id="send">Add</button>
+</section>
+
+<section><h3>Explain a bill</h3>
+<input type="file" id="bill" accept=".pdf,.jpg,.jpeg,.png"> <button id="explain">Explain</button>
+</section>
+
+<section><h3>Should I buy this?</h3>
+<input id="question" placeholder="Headphones for 1500?"> <button id="ask">Ask</button>
+</section>
+
+<section><p id="reply" aria-live="polite"></p><audio id="player" controls hidden></audio></section>
+<section><h3>This month</h3><p id="totals"></p><p id="repeats"></p><ul id="list"></ul></section>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function post(url, fields) {
+  const form = new FormData();
+  form.append("lang", $("lang").value);
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  $("reply").textContent = "Working...";
+  $("player").hidden = true;
+  try {
+    const res = await fetch(url, {method: "POST", body: form});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    $("reply").textContent = (data.heard ? `You said: ${data.heard} — ` : "") + data.reply;
+    if (data.audio) {
+      $("player").src = "data:audio/wav;base64," + data.audio;
+      $("player").hidden = false;
+      $("player").play().catch(() => {});
+    }
+    refresh();
+  } catch (e) { $("reply").textContent = e.message; }
+}
+
+async function refresh() {
+  const s = await (await fetch("/summary")).json();
+  $("totals").textContent = `Spent ₹${s.spent} of ₹${s.budget}. Left: ₹${s.left}`;
+  $("repeats").textContent = s.repeats.length
+    ? "Repeats: " + s.repeats.map(r => `${r.item} ₹${r.amount} × ${r.times}`).join(", ") : "";
+  $("list").replaceChildren(...s.expenses.map(e => {
+    const li = document.createElement("li");
+    li.textContent = `${e.day} · ${e.item} · ${e.category} · ₹${e.amount}`;
+    const del = document.createElement("button");
+    del.textContent = "×";
+    del.onclick = async () => { await fetch("/expense/" + e.id, {method: "DELETE"}); refresh(); };
+    li.append(del);
+    return li;
+  }));
+}
+
+let recorder, timer;
+$("mic").onclick = async () => {
+  if (recorder?.state === "recording") return recorder.stop();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach(t => t.stop());
+      $("mic").textContent = "🎤 Start speaking";
+      post("/expense", {audio: new Blob(chunks, {type: recorder.mimeType})});
+    };
+    recorder.start();
+    timer = setTimeout(() => recorder.stop(), 25000);
+    $("mic").textContent = "⏹ Stop";
+  } catch { $("reply").textContent = "Microphone blocked. Allow it or type instead."; }
+};
+$("send").onclick = () => post("/expense", {text: $("text").value});
+$("ask").onclick = () => post("/ask", {question: $("question").value});
+$("explain").onclick = () => $("bill").files[0]
+  ? post("/bill", {bill: $("bill").files[0]})
+  : ($("reply").textContent = "Choose a bill first.");
+refresh();
+</script>
+</body>
+</html>
