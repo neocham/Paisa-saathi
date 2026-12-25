@@ -13,6 +13,5 @@ A voice-first money assistant in Indian languages, for the Sarvam year-end hacka
     copy .env.example .env         # Linux/Mac: cp
     python app.py
 
-Put your Sarvam API key in `.env`, then open http://127.0.0.1:5000
 
 Single-user local demo: there is no login. Do not commit real bills or your `.env`.
