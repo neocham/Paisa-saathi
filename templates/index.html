@@ -5,33 +5,78 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Paisa Saathi</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;line-height:1.5}
-section{border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}
-button,input,select{font:inherit;padding:8px;margin:4px 0;max-width:100%}
-li button{padding:0 8px;margin-left:8px}
+:root{--bg:#f4f6f3;--card:#fff;--ink:#17231d;--soft:#64726a;--line:#e3e8e2;--green:#146c4a;--amber:#d98e04;--red:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#19221d;--ink:#e8efe9;--soft:#94a39a;--line:#2a362f;--green:#2f9e73}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:16px;display:grid;gap:16px}
+@media(min-width:800px){main{grid-template-columns:1fr 1fr;align-items:start}header,.hero{grid-column:1/-1}}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.col{display:grid;gap:16px;min-width:0}
+.hero{background:linear-gradient(135deg,#0f5a3d,#1c8a5f);color:#fff;border:0}
+.hero .big{font-size:2.4rem;font-weight:700;line-height:1.2}
+.track,.bar{background:#ffffff33;border-radius:99px;height:10px;overflow:hidden;margin:8px 0}
+#fill{display:block;height:100%;background:#a7f3c8;transition:width .5s}#fill.mid{background:#ffd166}#fill.high{background:#ff8a7a}
+button,input,select{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 12px}
+button{cursor:pointer}.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+nav{display:flex;gap:4px;margin-bottom:16px}nav button{flex:1;border:0;background:var(--bg)}nav button[aria-selected=true]{background:var(--green);color:#fff}
+#mic{display:block;width:84px;height:84px;border-radius:50%;font-size:2rem;margin:4px auto 8px;background:var(--green);color:#fff;border:0}
+#mic.on{background:var(--red);animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px #c0392b33}}
+@media(prefers-reduced-motion:reduce){ #mic.on{animation:none}}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}
+.hint{color:var(--soft);font-size:.9rem;text-align:center;margin:0 0 8px}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;margin-bottom:8px;cursor:pointer;overflow-wrap:anywhere}
+.drop input{position:absolute;opacity:0;width:1px}.drop:focus-within{outline:3px solid var(--amber)}
+.wide{width:100%}#answer{border-left:4px solid var(--green)}audio{width:100%}
+.cat{display:grid;grid-template-columns:7.5rem 1fr auto;gap:8px;align-items:center}.cat .bar{background:var(--line)}.bar i{display:block;height:100%;background:var(--green)}
+#repeats{background:#d98e0422;border-radius:10px;padding:8px 12px}
+ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}.info b{display:block}small{color:var(--soft)}.del{border:0;color:var(--soft);padding:4px 10px}
 </style>
 </head>
 <body>
-<h1>Paisa Saathi</h1>
-<label>Language <select id="lang">
+<main>
+<header><h1>💰 Paisa Saathi</h1>
+<select id="lang" aria-label="Language">
 {% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
-</select></label>
+</select></header>
 
-<section><h3>Add spending</h3>
-<button id="mic">🎤 Start speaking</button><br>
-<input id="text" placeholder="or type: sabzi pe 200 rupaye"> <button id="send">Add</button>
+<section class="card hero">
+<div>Left this month</div><div class="big" id="left">…</div>
+<div class="track"><i id="fill"></i></div><div id="totals"></div>
 </section>
 
-<section><h3>Explain a bill</h3>
-<input type="file" id="bill" accept=".pdf,.jpg,.jpeg,.png"> <button id="explain">Explain</button>
+<div class="col">
+<section class="card">
+<nav>
+<button data-panel="p-add" aria-selected="true">Add</button>
+<button data-panel="p-bill" aria-selected="false">Bill</button>
+<button data-panel="p-ask" aria-selected="false">Should I buy?</button>
+</nav>
+<div class="panel" id="p-add">
+<button id="mic" aria-label="Record spending">🎤</button>
+<p class="hint">Tap and say what you spent</p>
+<div class="row"><input id="text" aria-label="Type spending" placeholder="sabzi pe 200 rupaye"><button id="send" class="primary">Add</button></div>
+</div>
+<div class="panel" id="p-bill" hidden>
+<label class="drop">🧾 <span id="filename">Choose a photo or PDF</span><input type="file" id="bill" accept=".pdf,.jpg,.jpeg,.png"></label>
+<button id="explain" class="primary wide">Explain this bill</button>
+</div>
+<div class="panel" id="p-ask" hidden>
+<p class="hint">Name the item and its price</p>
+<div class="row"><input id="question" aria-label="What do you want to buy?" placeholder="Headphones for 1500?"><button id="ask" class="primary">Ask</button></div>
+</div>
 </section>
+<section class="card" id="answer" hidden><p id="reply" aria-live="polite"></p><audio id="player" controls hidden></audio></section>
+</div>
 
-<section><h3>Should I buy this?</h3>
-<input id="question" placeholder="Headphones for 1500?"> <button id="ask">Ask</button>
-</section>
-
-<section><p id="reply" aria-live="polite"></p><audio id="player" controls hidden></audio></section>
-<section><h3>This month</h3><p id="totals"></p><p id="repeats"></p><ul id="list"></ul></section>
+<div class="col">
+<section class="card"><h2>Where it went</h2><div id="cats"></div><p id="repeats" hidden></p></section>
+<section class="card"><h2>This month</h2><p class="hint" id="empty" hidden>No spending yet. Add your first one.</p><ul id="list"></ul></section>
+</div>
+</main>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -40,7 +85,8 @@ async function post(url, fields) {
   const form = new FormData();
   form.append("lang", $("lang").value);
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  $("reply").textContent = "Working...";
+  $("answer").hidden = false;
+  $("reply").textContent = "Thinking…";
   $("player").hidden = true;
   try {
     const res = await fetch(url, {method: "POST", body: form});
@@ -56,20 +102,46 @@ async function post(url, fields) {
   } catch (e) { $("reply").textContent = e.message; }
 }
 
+const rupees = n => "₹" + Math.round(n).toLocaleString("en-IN");
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+const ICONS = {Food: "🍲", Travel: "🛺", Bills: "🧾", Shopping: "🛍️", Health: "💊", Other: "📦"};
+
 async function refresh() {
   const s = await (await fetch("/summary")).json();
-  $("totals").textContent = `Spent ₹${s.spent} of ₹${s.budget}. Left: ₹${s.left}`;
-  $("repeats").textContent = s.repeats.length
-    ? "Repeats: " + s.repeats.map(r => `${r.item} ₹${r.amount} × ${r.times}`).join(", ") : "";
+  $("left").textContent = rupees(s.left);
+  $("totals").textContent = `${rupees(s.spent)} spent of ${rupees(s.budget)}`;
+  const pct = s.budget > 0 ? Math.min(100, s.spent / s.budget * 100) : 100;
+  $("fill").style.width = pct + "%";
+  $("fill").className = pct >= 90 ? "high" : pct >= 70 ? "mid" : "";
+
+  $("cats").replaceChildren(...Object.entries(s.categories).sort((a, b) => b[1] - a[1]).map(([name, amount]) => {
+    const row = el("div", "cat");
+    const bar = el("div", "bar"), inner = el("i");
+    inner.style.width = amount / s.spent * 100 + "%";
+    bar.append(inner);
+    row.append(el("span", "", `${ICONS[name] || "📦"} ${name}`), bar, el("b", "", rupees(amount)));
+    return row;
+  }));
+
+  $("repeats").hidden = !s.repeats.length;
+  $("repeats").textContent = "🔁 Repeats: " + s.repeats.map(r => `${r.item} ${rupees(r.amount)} × ${r.times}`).join(", ");
+
   $("list").replaceChildren(...s.expenses.map(e => {
-    const li = document.createElement("li");
-    li.textContent = `${e.day} · ${e.item} · ${e.category} · ₹${e.amount}`;
-    const del = document.createElement("button");
-    del.textContent = "×";
+    const li = el("li");
+    const info = el("div", "info");
+    info.append(el("b", "", e.item), el("small", "", `${e.category} · ${e.day}`));
+    const del = el("button", "del", "×");
+    del.setAttribute("aria-label", "Delete " + e.item);
     del.onclick = async () => { await fetch("/expense/" + e.id, {method: "DELETE"}); refresh(); };
-    li.append(del);
+    li.append(el("span", "icon", ICONS[e.category] || "📦"), info, el("strong", "", rupees(e.amount)), del);
     return li;
   }));
+  $("empty").hidden = s.expenses.length > 0;
 }
 
 let recorder, timer;
@@ -83,19 +155,28 @@ $("mic").onclick = async () => {
     recorder.onstop = () => {
       clearTimeout(timer);
       stream.getTracks().forEach(t => t.stop());
-      $("mic").textContent = "🎤 Start speaking";
+      $("mic").textContent = "🎤";
+      $("mic").classList.remove("on");
       post("/expense", {audio: new Blob(chunks, {type: recorder.mimeType})});
     };
     recorder.start();
     timer = setTimeout(() => recorder.stop(), 25000);
-    $("mic").textContent = "⏹ Stop";
-  } catch { $("reply").textContent = "Microphone blocked. Allow it or type instead."; }
+    $("mic").textContent = "⏹";
+    $("mic").classList.add("on");
+  } catch { $("answer").hidden = false; $("reply").textContent = "Microphone blocked. Allow it or type instead."; }
 };
 $("send").onclick = () => post("/expense", {text: $("text").value});
 $("ask").onclick = () => post("/ask", {question: $("question").value});
 $("explain").onclick = () => $("bill").files[0]
   ? post("/bill", {bill: $("bill").files[0]})
-  : ($("reply").textContent = "Choose a bill first.");
+  : ($("answer").hidden = false, $("reply").textContent = "Choose a bill first.");
+$("bill").onchange = () => $("filename").textContent = $("bill").files[0]?.name || "Choose a photo or PDF";
+document.querySelectorAll("nav button").forEach(tab => tab.onclick = () => {
+  document.querySelectorAll("nav button").forEach(t => t.setAttribute("aria-selected", t === tab));
+  document.querySelectorAll(".panel").forEach(p => p.hidden = p.id !== tab.dataset.panel);
+});
+$("text").onkeydown = e => { if (e.key === "Enter") $("send").click(); };
+$("question").onkeydown = e => { if (e.key === "Enter") $("ask").click(); };
 refresh();
 </script>
 </body>
