@@ -14,4 +14,3 @@ A voice-first money assistant in Indian languages, for the Sarvam year-end hacka
     python app.py
 
 
-Single-user local demo: there is no login. Do not commit real bills or your `.env`.
